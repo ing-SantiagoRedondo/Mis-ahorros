@@ -78,7 +78,7 @@ select{width:100%;font:inherit;padding:12px;border-radius:14px;background:#020a2
 <div class="campos"><input name="usuario" placeholder="Usuario" autocomplete="username" required><input name="clave" type="password" placeholder="Clave (mínimo 6)" autocomplete="current-password" required>
 <button value="login">Entrar</button><button class="alt" value="registro">Crear cuenta</button></div></form>
 <div id="app" hidden><header><h1>Mis ahorros</h1><button class="plano" id="clave">Cambiar clave</button><button class="plano" id="salir">Cerrar sesión</button></header>
-<div class="resumen"><div><span>Llevas ahorrado</span><div class="num" id="total"></div><span id="detalle"></span></div><button id="abrir">Nueva meta</button></div>
+<div class="resumen"><div><span>Tú has ahorrado</span><div class="num" id="total"></div><span id="detalle"></span></div><button id="abrir">Nueva meta</button><button id="unirse">Unirme a una meta</button></div>
 <section id="historial" class="resumen"></section><div id="metas"></div></div>
 <dialog id="dialogo"><form id="nueva" class="campos"><h2>Nueva meta</h2><input name="nombre" placeholder="Nombre (ej. Moto)" maxlength="60" required><select name="icono"><option>🐷</option><option>🏍️</option><option>💻</option><option>📱</option><option>🚗</option><option>✈️</option><option>🏠</option><option>🛋️</option><option>🎮</option><option>🎓</option></select>
 <div class="modos"><label><input type="radio" name="modo" value="fijas" checked>Cuotas fijas</label><label><input type="radio" name="modo" value="azar-meta">Azar con meta</label><label><input type="radio" name="modo" value="azar-libre">Azar sin meta</label><label><input type="radio" name="modo" value="reto">Reto 52 semanas</label></div>
@@ -117,7 +117,7 @@ function celebrar(nombre){
 const vista=dentro=>{$('#app').hidden=!dentro;$('#acceso').hidden=dentro;};
 function historial(){
   const meses={};
-  for(const c of metas.flatMap(m=>m.cuotas))if(c.pagada&&c.en){const d=new Date(c.en),k=d.getFullYear()*12+d.getMonth();meses[k]=(meses[k]||0)+c.valor}
+  for(const c of mias())if(c.en){const d=new Date(c.en),k=d.getFullYear()*12+d.getMonth();meses[k]=(meses[k]||0)+c.valor}
   const claves=Object.keys(meses).map(Number).sort((a,b)=>a-b).slice(-6),max=Math.max(...claves.map(k=>meses[k]));
   const barras=el('div','','barras');
   for(const k of claves){const col=el('div'),b=el('i');b.style.height=Math.max(6,meses[k]/max*100)+'px';
@@ -128,29 +128,54 @@ function editarMeta(m){
   const d=$('#editar'),x=d.querySelector('form').elements;d.dataset.id=m.id;d.querySelector('.err').textContent='';
   x.nombre.value=m.nombre;x.icono.value=m.icono||'🐷';x.fecha.value=m.fecha||'';d.showModal();
 }
-function resumen(){
-  historial();
-  const todas=metas.flatMap(m=>m.cuotas);
-  $('#total').textContent=plata(suma(todas.filter(c=>c.pagada)));
-  $('#detalle').textContent=metas.length?`de ${plata(suma(todas))} en ${metas.length} ${metas.length>1?'metas':'meta'}`:'Crea tu primera meta';
+const mias=()=>metas.flatMap(m=>m.cuotas).filter(c=>c.pagada&&c.por===yo);
+function racha(){
+  const semana=f=>{const d=new Date(f);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return Math.round(d/6048e5)};
+  const hechas=new Set(mias().filter(c=>c.en).map(c=>semana(c.en)));let s=semana(Date.now()),n=0;
+  if(!hechas.has(s))s--;
+  while(hechas.has(s)){n++;s--}
+  return n;
 }
+function resumen(){
+  historial();const r=racha();
+  $('#total').textContent=plata(suma(mias()));
+  $('#detalle').textContent=metas.length?`en ${metas.length} ${metas.length>1?'metas':'meta'}. 🔥 Racha: ${r} ${r===1?'semana':'semanas'}`:'Crea tu primera meta';
+}
+const intentar=async f=>{try{await f()}catch(e){aviso(e)}await cargar().catch(aviso)};
 function pintar(m,i){
-  const d=el('details'),s=el('summary'),aro=el('div','','aro'),pct=el('b'),texto=el('div'),info=el('p'),ritmo=el('p'),grid=el('div','','monedas'),total=suma(m.cuotas);
-  d.dataset.id=m.id;d.open=abiertas?abiertas.includes(String(m.id)):i===0;aro.append(pct);texto.append(el('h2',(m.icono||'🐷')+' '+m.nombre),info,ritmo);s.append(aro,texto);
-  const sumar=()=>{const l=suma(m.cuotas.filter(c=>c.pagada)),p=Math.floor(l/total*100);aro.style.setProperty('--p',p);pct.textContent=p+'%';
-    info.textContent=l===total?`¡Meta cumplida! ${plata(total)}`:`${plata(l)} de ${plata(total)}, faltan ${plata(total-l)}`;ritmo.textContent=plazo(m.fecha,total-l);resumen()};
+  const d=el('details'),s=el('summary'),aro=el('div','','aro'),texto=el('div'),grid=el('div','','monedas'),pie=el('div','','pie');
+  const total=suma(m.cuotas.filter(c=>!c.libre||c.ajuste)),l=suma(m.cuotas.filter(c=>c.pagada)),p=Math.min(100,Math.floor(l/total*100)),grupo=m.miembros.length>1;
+  const nombre=id=>m.miembros.find(u=>u.id===id)?.usuario||'?';
+  const boton=(t,f)=>{const b=el('button',t,'plano');b.onclick=f;pie.append(b)};
+  d.dataset.id=m.id;d.open=abiertas?abiertas.includes(String(m.id)):i===0;
+  aro.style.setProperty('--p',p);aro.append(el('b',p+'%'));
+  texto.append(el('h2',(m.icono||'🐷')+' '+m.nombre),el('p',l>=total?`¡Meta cumplida! ${plata(l)}`:`${plata(l)} de ${plata(total)}, faltan ${plata(total-l)}`),el('p',plazo(m.fecha,Math.max(0,total-l))));
+  if(grupo)texto.append(el('p','👥 '+m.miembros.map(u=>`${u.usuario}: ${plata(suma(m.cuotas.filter(c=>c.por===u.id)))}`).join(', ')));
+  s.append(aro,texto);
   for(const c of m.cuotas){
-    const b=el('button',c.valor/1000+' mil');b.setAttribute('aria-pressed',c.pagada);b.title=plata(c.valor);
-    b.onclick=async()=>{b.disabled=true;try{await api('cuotas/'+c.id,'PATCH',{pagada:!c.pagada});c.pagada=!c.pagada;c.en=c.pagada?new Date().toISOString():null;b.setAttribute('aria-pressed',c.pagada);sumar();if(c.pagada&&m.cuotas.every(x=>x.pagada))celebrar(m.nombre)}catch(e){aviso(e)}b.disabled=false};
+    const b=el('button',(c.libre?'+':'')+c.valor.toLocaleString('es-CO')+(grupo&&c.pagada?' '+nombre(c.por)[0].toUpperCase():''));
+    b.setAttribute('aria-pressed',c.pagada);if(c.pagada)b.title=nombre(c.por);
+    b.onclick=()=>{
+      if(c.libre&&!confirm('¿Quitar este abono?'))return;b.disabled=true;
+      intentar(async()=>{await api((c.libre?'abonos/':'cuotas/')+c.id,c.libre?'DELETE':'PATCH',c.libre?undefined:{pagada:!c.pagada});if(!c.pagada&&l<total&&l+c.valor>=total)celebrar(m.nombre)});
+    };
     grid.append(b);
   }
-  const pie=el('div','','pie'),borrar=el('button','Borrar meta','plano');const cambiar=el('button','Editar meta','plano');cambiar.onclick=()=>editarMeta(m);pie.append(cambiar,borrar);
-  borrar.onclick=async()=>{if(!confirm('¿Borrar "'+m.nombre+'"?'))return;try{await api('metas/'+m.id,'DELETE');await cargar()}catch(e){aviso(e)}};
-  d.append(s,grid,pie);sumar();return d;
+  boton('Abonar otro valor',()=>{const v=prompt('¿Cuánto vas a abonar? (solo números)');if(v)intentar(async()=>{const valor=Number(v.replace(/[.\s$]/g,''));await api(`metas/${m.id}/abonos`,'POST',{valor});if(l<total&&l+valor>=total)celebrar(m.nombre)})});
+  if(m.duena){
+    boton('Invitar',()=>intentar(async()=>{const r=await api(`metas/${m.id}/codigo`,'POST');prompt('Comparte este código:',r.codigo)}));
+    for(const u of m.miembros)if(u.id!==yo)boton('Sacar a '+u.usuario,()=>confirm('¿Sacar a '+u.usuario+'?')&&intentar(()=>api(`metas/${m.id}/participantes/${u.id}`,'DELETE')));
+    boton('Editar meta',()=>editarMeta(m));
+    boton('Borrar meta',()=>confirm('¿Borrar "'+m.nombre+'"?')&&intentar(()=>api('metas/'+m.id,'DELETE')));
+  }else boton('Salir de la meta',()=>confirm('¿Salir de esta meta?')&&intentar(()=>api(`metas/${m.id}/participantes/${yo}`,'DELETE')));
+  d.append(s,grid,pie);return d;
 }
-let abiertas;
-async function cargar(){const antes=[...document.querySelectorAll('details')];abiertas=antes.length?antes.filter(d=>d.open).map(d=>d.dataset.id):null;metas=await api('metas');vista(true);resumen();
-  $('#metas').replaceChildren(...(metas.length?metas.map(pintar):[el('p','Aún no tienes metas. Toca "Nueva meta" para empezar.','vacio')]))}
+let abiertas,yo;
+async function cargar(){
+  const antes=[...document.querySelectorAll('details')];abiertas=antes.length?antes.filter(d=>d.open).map(d=>d.dataset.id):null;
+  ({yo,metas}=await api('metas'));vista(true);resumen();
+  $('#metas').replaceChildren(...(metas.length?metas.map(pintar):[el('p','Aún no tienes metas. Toca "Nueva meta" para empezar.','vacio')]));
+}
 $('#acceso').onsubmit=async e=>{e.preventDefault();try{await api(e.submitter.value,'POST',Object.fromEntries(new FormData(e.target)));e.target.reset();await cargar()}catch(x){aviso(x)}};
 const form=$('#nueva'),f=form.elements;
 function campos(){const m=f.modo.value;for(const [n,ver] of [['meta',m==='fijas'||m==='azar-meta'],['valor',m==='fijas'||m==='reto'],['cantidad',m.startsWith('azar')]]){f[n].hidden=!ver;f[n].required=ver;f[n].disabled=!ver}f.valor.placeholder=m==='reto'?'Cuota de la semana 1 (ej. 1000)':'Valor de cada cuota (ej. 50000)'}
@@ -164,6 +189,8 @@ for(const [id,ruta,metodo] of [['editar',()=>'metas/'+$('#editar').dataset.id,'P
   const d=$('#'+id),x=d.querySelector('form');
   x.onsubmit=async e=>{e.preventDefault();try{await api(ruta(),metodo,Object.fromEntries(new FormData(x)));d.close();if(id==='editar')await cargar();else alert('Clave cambiada.')}catch(err){d.querySelector('.err').textContent=err.message}};
 }
+$('#unirse').onclick=()=>{const codigo=prompt('Código de invitación:');if(codigo)intentar(()=>api('unirse','POST',{codigo}))};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#app').hidden)cargar().catch(aviso)});
 $('#salir').onclick=async()=>{try{await api('salir','POST');metas=[];$('#metas').replaceChildren();$('#historial').replaceChildren();vista(false)}catch(e){aviso(e)}};
 cargar().catch(e=>{if(e.status!==401)aviso(e)});
 </script></body></html>
