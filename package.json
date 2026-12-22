@@ -1,0 +1,2 @@
+{"name":"mis-ahorros","version":"1.0.0","type":"module","scripts":{"start":"node --env-file-if-exists=.env server.js"},"engines":{"node":">=22.9"},
+"dependencies":{"bcryptjs":"^2.4.3","cookie-parser":"^1.4.7","express":"^5.1.0","jsonwebtoken":"^9.0.2","pg":"^8.13.1"}}

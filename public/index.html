@@ -1,0 +1,141 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mis ahorros</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--fondo:#f2f7f4;--tinta:#10332c;--verde:#0f5c4e;--menta:#a8e6c9;--rosa:#ff6f8b;--suave:#5d766f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 Figtree,system-ui,sans-serif}
+h1,h2,.num{font-family:'Bricolage Grotesque',system-ui,sans-serif;margin:0;line-height:1.1}
+main{max-width:860px;margin:auto;padding:24px 18px 60px}
+input{width:100%;font:inherit;color:inherit;padding:13px 16px;border:1px solid #cfded8;border-radius:14px;background:#fff}
+button{font:600 1rem Figtree,system-ui,sans-serif;cursor:pointer;border:0;border-radius:99px;padding:12px 22px;background:var(--verde);color:#fff;transition:transform .15s}
+button:active{transform:scale(.95)}button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--rosa);outline-offset:2px}
+.plano{background:transparent;color:var(--suave)}.alt{background:#e1efe9;color:var(--verde)}
+#acceso{max-width:420px;margin:6vh auto;background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 24px 60px #10332c22}
+.portada,.resumen{background:var(--verde);color:#fff;padding:32px}
+.portada h1{font-size:2.6rem}.portada p{color:var(--menta);margin:8px 0 0}
+.campos{display:grid;gap:12px;padding:28px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}header h1{font-size:1.5rem}
+.resumen{border-radius:28px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+.resumen .num{font-size:clamp(2.2rem,8vw,3.6rem)}.resumen span{color:var(--menta)}.resumen button{background:var(--rosa);color:var(--tinta)}
+details{background:#fff;border-radius:24px;margin-top:16px;box-shadow:0 8px 24px #10332c12}
+summary{list-style:none;cursor:pointer;display:flex;gap:16px;align-items:center;padding:20px}
+.aro{flex:none;width:68px;height:68px;border-radius:50%;background:conic-gradient(var(--rosa) calc(var(--p)*1%),#e6efeb 0);display:grid;place-items:center}
+.aro b{width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:.9rem}
+summary h2{font-size:1.3rem}summary p{margin:2px 0 0;color:var(--suave);font-size:.92rem}
+.monedas{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:10px;padding:4px 20px 12px}
+.monedas button{aspect-ratio:1;padding:0;border-radius:50%;background:#fff;color:var(--verde);border:2px dashed #9cc4b5;font-size:.8rem}
+.monedas button[aria-pressed=true]{background:var(--rosa);border:4px double #fff;color:var(--tinta);transform:rotate(-8deg)}
+.pie{text-align:right;padding:0 12px 12px}.vacio{text-align:center;color:var(--suave);padding:48px 12px}
+dialog{border:0;border-radius:28px;padding:0;width:min(440px,calc(100% - 24px));color:inherit}dialog::backdrop{background:#10332c99}
+dialog h2{margin-bottom:4px}.modos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.modos label{cursor:pointer;text-align:center;padding:10px 4px;border-radius:14px;background:#e1efe9;font-size:.85rem;font-weight:600}
+.modos input{position:absolute;opacity:0;width:1px}.modos label:has(:checked){background:var(--verde);color:#fff}
+#error{position:fixed;z-index:9;left:50%;bottom:20px;transform:translateX(-50%);background:#8f1230;color:#fff;padding:10px 18px;border-radius:14px;margin:0;width:max-content;max-width:90%}#error:empty{display:none}
+dialog .err{color:#8f1230;margin:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+
+
+#acceso{display:grid;grid-template-columns:1.1fr 1fr;max-width:860px;min-height:500px;margin:max(3vh,calc(50vh - 280px)) auto 0}
+#acceso .portada{display:flex;flex-direction:column;justify-content:center;padding:48px}
+#acceso .portada h1{font-size:clamp(2.6rem,6vw,3.8rem)}#acceso .portada p{font-size:1.2rem}
+#acceso .campos{align-content:center;gap:16px;padding:40px}#acceso input,#acceso button{padding:16px 20px;font-size:1.1rem}
+@media(max-width:700px){#acceso{grid-template-columns:1fr;min-height:0}#acceso .portada,#acceso .campos{padding:28px}}
+@media(max-width:700px){main{padding:16px 12px 40px}.resumen{padding:24px}.resumen button{width:100%}.monedas{grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px;padding:4px 14px 12px}summary{padding:14px}.modos label{font-size:.78rem}dialog .campos{padding:20px}}
+/* Tema neón */
+:root{--fondo:#020617;--tinta:#e6f7ff;--verde:#0a1a4a;--menta:#5ee7ff;--rosa:#22d3ff;--suave:#93b4d8;color-scheme:dark}
+body{background-color:#04102e;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(circle at 50% 30%,transparent,#01030c 85%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32'%3E%3Crect width='64' height='32' fill='%2302061a'/%3E%3Cg fill='%23081a4d'%3E%3Crect x='1' y='1' width='62' height='14' rx='2'/%3E%3Crect y='17' width='31' height='14' rx='2'/%3E%3Crect x='33' y='17' width='31' height='14' rx='2'/%3E%3C/g%3E%3C/svg%3E")}
+h1,header h1{color:var(--menta);text-shadow:0 0 8px #22d3ff,0 0 24px #0066ff}
+#acceso,details,dialog,.resumen{background:#050d2bee;border:2px solid var(--rosa);box-shadow:0 0 12px #22d3ffaa,0 0 36px #0066ff66}
+.portada{background:#081b55}
+input{background:#020a22;border-color:#1f5fbf}
+button{background:var(--rosa);color:#021029;box-shadow:0 0 12px #22d3ff88}
+.alt,.plano{background:transparent;color:var(--menta);box-shadow:none}.alt{border:2px solid var(--rosa)}
+.aro{background:conic-gradient(var(--rosa) calc(var(--p)*1%),#14306e 0);box-shadow:0 0 14px #22d3ff77}
+.aro b{background:#050d2b}
+.monedas button{background:#020a22;color:var(--menta);border-color:#2f7fd6;box-shadow:none}
+.monedas button[aria-pressed=true]{background:var(--rosa);color:#021029;border-color:#e6f7ff;box-shadow:0 0 14px #22d3ff}
+.modos label{background:#0b1d52}.modos label:has(:checked){background:var(--rosa);color:#021029}
+dialog::backdrop{background:#000c}dialog .err{color:#ff9db0}
+button:focus-visible,input:focus-visible,label:focus-within{outline-color:#fff}
+
+
+
+.fiesta{position:fixed;inset:0;z-index:10;pointer-events:none;overflow:hidden;display:grid;place-items:center;padding:20px}
+.fiesta strong{font-size:clamp(1.8rem,7vw,3.2rem);text-align:center;background:#050d2bee;border:2px solid var(--rosa);border-radius:24px;padding:20px 28px;box-shadow:0 0 30px var(--rosa)}
+.fiesta i{position:absolute;top:-20px;width:10px;height:16px;animation:caer 2.6s linear both}
+@keyframes caer{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.fiesta i{display:none}}
+</style></head><body><main>
+<p id="error" role="alert"></p>
+<form id="acceso"><div class="portada"><h1>Mis ahorros</h1><p>Cada cuota que marcas te acerca a tu meta.</p></div>
+<div class="campos"><input name="usuario" placeholder="Usuario" autocomplete="username" required><input name="clave" type="password" placeholder="Clave (mínimo 6)" autocomplete="current-password" required>
+<button value="login">Entrar</button><button class="alt" value="registro">Crear cuenta</button></div></form>
+<div id="app" hidden><header><h1>Mis ahorros</h1><button class="plano" id="salir">Cerrar sesión</button></header>
+<div class="resumen"><div><span>Llevas ahorrado</span><div class="num" id="total"></div><span id="detalle"></span></div><button id="abrir">Nueva meta</button></div>
+<div id="metas"></div></div>
+<dialog id="dialogo"><form id="nueva" class="campos"><h2>Nueva meta</h2><input name="nombre" placeholder="Nombre (ej. Moto)" maxlength="60" required>
+<div class="modos"><label><input type="radio" name="modo" value="fijas" checked>Cuotas fijas</label><label><input type="radio" name="modo" value="azar-meta">Azar con meta</label><label><input type="radio" name="modo" value="azar-libre">Azar sin meta</label></div>
+<input name="meta" type="number" step="1000" placeholder="Meta (ej. 2000000)"><input name="valor" type="number" step="1000" placeholder="Valor de cada cuota (ej. 50000)">
+<input name="cantidad" type="number" min="1" max="2000" placeholder="¿Cuántas cuotas?">
+<label>Fecha límite (opcional)<input name="fecha" type="date"></label>
+<p class="err" role="alert"></p><button>Crear meta</button><button type="button" class="plano" id="cancelar">Cancelar</button></form></dialog>
+</main><script>
+const $=s=>document.querySelector(s), plata=n=>'$'+n.toLocaleString('es-CO');
+const el=(tag,texto,clase)=>{const e=document.createElement(tag);e.textContent=texto||'';if(clase)e.className=clase;return e};
+const suma=l=>l.reduce((a,c)=>a+c.valor,0);
+let metas=[];
+async function api(ruta,metodo='GET',cuerpo){
+  $('#error').textContent='';
+  const r=await fetch('/api/'+ruta,{method:metodo,headers:{'Content-Type':'application/json'},body:cuerpo&&JSON.stringify(cuerpo)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const e=Error(d.error||'No se pudo completar.');e.status=r.status;throw e}
+  return d;
+}
+const aviso=e=>$('#error').textContent=e.message;
+function plazo(fecha,falta){
+  if(!fecha||!falta)return '';
+  const dias=Math.round((new Date(fecha+'T00:00')-new Date().setHours(0,0,0,0))/864e5);
+  if(dias<0)return 'La fecha límite ya pasó';
+  if(dias===0)return `Hoy vence: faltan ${plata(falta)}`;
+  const cada=d=>plata(Math.ceil(falta/Math.max(1,dias/d)/1000)*1000);
+  return `Quedan ${dias} días. Ahorra ${cada(7)} por semana`+(dias>=30?` o ${cada(30)} por mes`:'');
+}
+function celebrar(nombre){
+  const capa=el('div','','fiesta');capa.setAttribute('role','status');capa.append(el('strong',`¡Meta cumplida! ${nombre}`));
+  for(let i=0;i<90;i++){const p=el('i');p.style.cssText=`left:${Math.random()*100}%;background:hsl(${185+Math.random()*130},100%,60%);animation-delay:${Math.random()}s`;capa.append(p)}
+  document.body.append(capa);setTimeout(()=>capa.remove(),4000);
+}
+const vista=dentro=>{$('#app').hidden=!dentro;$('#acceso').hidden=dentro;};
+function resumen(){
+  const todas=metas.flatMap(m=>m.cuotas);
+  $('#total').textContent=plata(suma(todas.filter(c=>c.pagada)));
+  $('#detalle').textContent=metas.length?`de ${plata(suma(todas))} en ${metas.length} ${metas.length>1?'metas':'meta'}`:'Crea tu primera meta';
+}
+function pintar(m,i){
+  const d=el('details'),s=el('summary'),aro=el('div','','aro'),pct=el('b'),texto=el('div'),info=el('p'),ritmo=el('p'),grid=el('div','','monedas'),total=suma(m.cuotas);
+  d.open=i===0;aro.append(pct);texto.append(el('h2',m.nombre),info,ritmo);s.append(aro,texto);
+  const sumar=()=>{const l=suma(m.cuotas.filter(c=>c.pagada)),p=Math.floor(l/total*100);aro.style.setProperty('--p',p);pct.textContent=p+'%';
+    info.textContent=l===total?`¡Meta cumplida! ${plata(total)}`:`${plata(l)} de ${plata(total)}, faltan ${plata(total-l)}`;ritmo.textContent=plazo(m.fecha,total-l);resumen()};
+  for(const c of m.cuotas){
+    const b=el('button',c.valor/1000+' mil');b.setAttribute('aria-pressed',c.pagada);b.title=plata(c.valor);
+    b.onclick=async()=>{b.disabled=true;try{await api('cuotas/'+c.id,'PATCH',{pagada:!c.pagada});c.pagada=!c.pagada;b.setAttribute('aria-pressed',c.pagada);sumar();if(c.pagada&&m.cuotas.every(x=>x.pagada))celebrar(m.nombre)}catch(e){aviso(e)}b.disabled=false};
+    grid.append(b);
+  }
+  const pie=el('div','','pie'),borrar=el('button','Borrar meta','plano');pie.append(borrar);
+  borrar.onclick=async()=>{if(!confirm('¿Borrar "'+m.nombre+'"?'))return;try{await api('metas/'+m.id,'DELETE');await cargar()}catch(e){aviso(e)}};
+  d.append(s,grid,pie);sumar();return d;
+}
+async function cargar(){metas=await api('metas');vista(true);resumen();
+  $('#metas').replaceChildren(...(metas.length?metas.map(pintar):[el('p','Aún no tienes metas. Toca "Nueva meta" para empezar.','vacio')]))}
+$('#acceso').onsubmit=async e=>{e.preventDefault();try{await api(e.submitter.value,'POST',Object.fromEntries(new FormData(e.target)));e.target.reset();await cargar()}catch(x){aviso(x)}};
+const form=$('#nueva'),f=form.elements;
+function campos(){const m=f.modo.value;for(const [n,ver] of [['meta',m!=='azar-libre'],['valor',m==='fijas'],['cantidad',m!=='fijas']]){f[n].hidden=!ver;f[n].required=ver;f[n].disabled=!ver}}
+form.onchange=campos;campos();
+$('#abrir').onclick=()=>{$('.err').textContent='';$('#dialogo').showModal()};
+$('#cancelar').onclick=()=>$('#dialogo').close();
+form.onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await api('metas','POST',Object.fromEntries(new FormData(form)));form.reset();campos();$('#dialogo').close();await cargar()}catch(x){$('.err').textContent=x.message}b.disabled=false};
+$('#salir').onclick=async()=>{try{await api('salir','POST');metas=[];$('#metas').replaceChildren();vista(false)}catch(e){aviso(e)}};
+cargar().catch(e=>{if(e.status!==401)aviso(e)});
+</script></body></html>
