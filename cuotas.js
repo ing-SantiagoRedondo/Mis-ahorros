@@ -20,6 +20,10 @@ export function crearCuotas({ modo, meta, valor, cantidad }) {
       const i = azar(0, n - 1), paso = Math.sign(dif);
       if (c[i] + paso >= 1 && c[i] + paso <= 100) { c[i] += paso; dif -= paso; }
     }
+  } else if (modo === 'reto') {
+    const base = miles(valor);
+    c = Array.from({ length: 52 }, (_, i) => base * (i + 1));
+    if (base > 1000) falla('El valor inicial es demasiado alto.');
   } else falla('Modo no válido.');
   return c.map(x => x * 1000);
 }

@@ -68,20 +68,26 @@ button:focus-visible,input:focus-visible,label:focus-within{outline-color:#fff}
 .fiesta i{position:absolute;top:-20px;width:10px;height:16px;animation:caer 2.6s linear both}
 @keyframes caer{to{transform:translateY(110vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.fiesta i{display:none}}
+select{width:100%;font:inherit;padding:12px;border-radius:14px;background:#020a22;color:var(--tinta);border:1px solid #1f5fbf}
+#historial{margin-top:16px;display:block}.barras{display:flex;gap:8px;align-items:end;margin-top:12px}.barras div{flex:1;min-width:0;text-align:center}
+.barras i{display:block;background:var(--rosa);border-radius:8px 8px 0 0;box-shadow:0 0 12px var(--rosa)}.barras small{display:block;font-size:.7rem;overflow-wrap:anywhere}
+.modos{grid-template-columns:1fr 1fr!important}
 </style></head><body><main>
 <p id="error" role="alert"></p>
 <form id="acceso"><div class="portada"><h1>Mis ahorros</h1><p>Cada cuota que marcas te acerca a tu meta.</p></div>
 <div class="campos"><input name="usuario" placeholder="Usuario" autocomplete="username" required><input name="clave" type="password" placeholder="Clave (mínimo 6)" autocomplete="current-password" required>
 <button value="login">Entrar</button><button class="alt" value="registro">Crear cuenta</button></div></form>
-<div id="app" hidden><header><h1>Mis ahorros</h1><button class="plano" id="salir">Cerrar sesión</button></header>
+<div id="app" hidden><header><h1>Mis ahorros</h1><button class="plano" id="clave">Cambiar clave</button><button class="plano" id="salir">Cerrar sesión</button></header>
 <div class="resumen"><div><span>Llevas ahorrado</span><div class="num" id="total"></div><span id="detalle"></span></div><button id="abrir">Nueva meta</button></div>
-<div id="metas"></div></div>
-<dialog id="dialogo"><form id="nueva" class="campos"><h2>Nueva meta</h2><input name="nombre" placeholder="Nombre (ej. Moto)" maxlength="60" required>
-<div class="modos"><label><input type="radio" name="modo" value="fijas" checked>Cuotas fijas</label><label><input type="radio" name="modo" value="azar-meta">Azar con meta</label><label><input type="radio" name="modo" value="azar-libre">Azar sin meta</label></div>
+<section id="historial" class="resumen"></section><div id="metas"></div></div>
+<dialog id="dialogo"><form id="nueva" class="campos"><h2>Nueva meta</h2><input name="nombre" placeholder="Nombre (ej. Moto)" maxlength="60" required><select name="icono"><option>🐷</option><option>🏍️</option><option>💻</option><option>📱</option><option>🚗</option><option>✈️</option><option>🏠</option><option>🛋️</option><option>🎮</option><option>🎓</option></select>
+<div class="modos"><label><input type="radio" name="modo" value="fijas" checked>Cuotas fijas</label><label><input type="radio" name="modo" value="azar-meta">Azar con meta</label><label><input type="radio" name="modo" value="azar-libre">Azar sin meta</label><label><input type="radio" name="modo" value="reto">Reto 52 semanas</label></div>
 <input name="meta" type="number" step="1000" placeholder="Meta (ej. 2000000)"><input name="valor" type="number" step="1000" placeholder="Valor de cada cuota (ej. 50000)">
 <input name="cantidad" type="number" min="1" max="2000" placeholder="¿Cuántas cuotas?">
 <label>Fecha límite (opcional)<input name="fecha" type="date"></label>
 <p class="err" role="alert"></p><button>Crear meta</button><button type="button" class="plano" id="cancelar">Cancelar</button></form></dialog>
+<dialog id="editar"><form class="campos"><h2>Editar meta</h2><input name="nombre" maxlength="60" required><select name="icono"><option>🐷</option><option>🏍️</option><option>💻</option><option>📱</option><option>🚗</option><option>✈️</option><option>🏠</option><option>🛋️</option><option>🎮</option><option>🎓</option></select><label>Fecha límite<input name="fecha" type="date"></label><p class="err" role="alert"></p><button>Guardar cambios</button><button type="button" class="plano cerrar">Cancelar</button></form></dialog>
+<dialog id="cambio"><form class="campos"><h2>Cambiar clave</h2><input name="actual" type="password" placeholder="Clave actual" required><input name="nueva" type="password" placeholder="Clave nueva (mínimo 6)" minlength="6" required><p class="err" role="alert"></p><button>Guardar clave</button><button type="button" class="plano cerrar">Cancelar</button></form></dialog>
 </main><script>
 const $=s=>document.querySelector(s), plata=n=>'$'+n.toLocaleString('es-CO');
 const el=(tag,texto,clase)=>{const e=document.createElement(tag);e.textContent=texto||'';if(clase)e.className=clase;return e};
@@ -109,34 +115,55 @@ function celebrar(nombre){
   document.body.append(capa);setTimeout(()=>capa.remove(),4000);
 }
 const vista=dentro=>{$('#app').hidden=!dentro;$('#acceso').hidden=dentro;};
+function historial(){
+  const meses={};
+  for(const c of metas.flatMap(m=>m.cuotas))if(c.pagada&&c.en){const d=new Date(c.en),k=d.getFullYear()*12+d.getMonth();meses[k]=(meses[k]||0)+c.valor}
+  const claves=Object.keys(meses).map(Number).sort((a,b)=>a-b).slice(-6),max=Math.max(...claves.map(k=>meses[k]));
+  const barras=el('div','','barras');
+  for(const k of claves){const col=el('div'),b=el('i');b.style.height=Math.max(6,meses[k]/max*100)+'px';
+    col.append(el('small',plata(meses[k])),b,el('small',new Date(Math.floor(k/12),k%12).toLocaleDateString('es-CO',{month:'short',year:'2-digit'})));barras.append(col)}
+  $('#historial').replaceChildren(el('h2','Ahorro por mes'),claves.length?barras:el('span','Marca una cuota para ver tu historial.'));
+}
+function editarMeta(m){
+  const d=$('#editar'),x=d.querySelector('form').elements;d.dataset.id=m.id;d.querySelector('.err').textContent='';
+  x.nombre.value=m.nombre;x.icono.value=m.icono||'🐷';x.fecha.value=m.fecha||'';d.showModal();
+}
 function resumen(){
+  historial();
   const todas=metas.flatMap(m=>m.cuotas);
   $('#total').textContent=plata(suma(todas.filter(c=>c.pagada)));
   $('#detalle').textContent=metas.length?`de ${plata(suma(todas))} en ${metas.length} ${metas.length>1?'metas':'meta'}`:'Crea tu primera meta';
 }
 function pintar(m,i){
   const d=el('details'),s=el('summary'),aro=el('div','','aro'),pct=el('b'),texto=el('div'),info=el('p'),ritmo=el('p'),grid=el('div','','monedas'),total=suma(m.cuotas);
-  d.open=i===0;aro.append(pct);texto.append(el('h2',m.nombre),info,ritmo);s.append(aro,texto);
+  d.dataset.id=m.id;d.open=abiertas?abiertas.includes(String(m.id)):i===0;aro.append(pct);texto.append(el('h2',(m.icono||'🐷')+' '+m.nombre),info,ritmo);s.append(aro,texto);
   const sumar=()=>{const l=suma(m.cuotas.filter(c=>c.pagada)),p=Math.floor(l/total*100);aro.style.setProperty('--p',p);pct.textContent=p+'%';
     info.textContent=l===total?`¡Meta cumplida! ${plata(total)}`:`${plata(l)} de ${plata(total)}, faltan ${plata(total-l)}`;ritmo.textContent=plazo(m.fecha,total-l);resumen()};
   for(const c of m.cuotas){
     const b=el('button',c.valor/1000+' mil');b.setAttribute('aria-pressed',c.pagada);b.title=plata(c.valor);
-    b.onclick=async()=>{b.disabled=true;try{await api('cuotas/'+c.id,'PATCH',{pagada:!c.pagada});c.pagada=!c.pagada;b.setAttribute('aria-pressed',c.pagada);sumar();if(c.pagada&&m.cuotas.every(x=>x.pagada))celebrar(m.nombre)}catch(e){aviso(e)}b.disabled=false};
+    b.onclick=async()=>{b.disabled=true;try{await api('cuotas/'+c.id,'PATCH',{pagada:!c.pagada});c.pagada=!c.pagada;c.en=c.pagada?new Date().toISOString():null;b.setAttribute('aria-pressed',c.pagada);sumar();if(c.pagada&&m.cuotas.every(x=>x.pagada))celebrar(m.nombre)}catch(e){aviso(e)}b.disabled=false};
     grid.append(b);
   }
-  const pie=el('div','','pie'),borrar=el('button','Borrar meta','plano');pie.append(borrar);
+  const pie=el('div','','pie'),borrar=el('button','Borrar meta','plano');const cambiar=el('button','Editar meta','plano');cambiar.onclick=()=>editarMeta(m);pie.append(cambiar,borrar);
   borrar.onclick=async()=>{if(!confirm('¿Borrar "'+m.nombre+'"?'))return;try{await api('metas/'+m.id,'DELETE');await cargar()}catch(e){aviso(e)}};
   d.append(s,grid,pie);sumar();return d;
 }
-async function cargar(){metas=await api('metas');vista(true);resumen();
+let abiertas;
+async function cargar(){const antes=[...document.querySelectorAll('details')];abiertas=antes.length?antes.filter(d=>d.open).map(d=>d.dataset.id):null;metas=await api('metas');vista(true);resumen();
   $('#metas').replaceChildren(...(metas.length?metas.map(pintar):[el('p','Aún no tienes metas. Toca "Nueva meta" para empezar.','vacio')]))}
 $('#acceso').onsubmit=async e=>{e.preventDefault();try{await api(e.submitter.value,'POST',Object.fromEntries(new FormData(e.target)));e.target.reset();await cargar()}catch(x){aviso(x)}};
 const form=$('#nueva'),f=form.elements;
-function campos(){const m=f.modo.value;for(const [n,ver] of [['meta',m!=='azar-libre'],['valor',m==='fijas'],['cantidad',m!=='fijas']]){f[n].hidden=!ver;f[n].required=ver;f[n].disabled=!ver}}
+function campos(){const m=f.modo.value;for(const [n,ver] of [['meta',m==='fijas'||m==='azar-meta'],['valor',m==='fijas'||m==='reto'],['cantidad',m.startsWith('azar')]]){f[n].hidden=!ver;f[n].required=ver;f[n].disabled=!ver}f.valor.placeholder=m==='reto'?'Cuota de la semana 1 (ej. 1000)':'Valor de cada cuota (ej. 50000)'}
 form.onchange=campos;campos();
 $('#abrir').onclick=()=>{$('.err').textContent='';$('#dialogo').showModal()};
 $('#cancelar').onclick=()=>$('#dialogo').close();
 form.onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await api('metas','POST',Object.fromEntries(new FormData(form)));form.reset();campos();$('#dialogo').close();await cargar()}catch(x){$('.err').textContent=x.message}b.disabled=false};
-$('#salir').onclick=async()=>{try{await api('salir','POST');metas=[];$('#metas').replaceChildren();vista(false)}catch(e){aviso(e)}};
+for(const b of document.querySelectorAll('.cerrar'))b.onclick=()=>b.closest('dialog').close();
+$('#clave').onclick=()=>{const d=$('#cambio');d.querySelector('form').reset();d.querySelector('.err').textContent='';d.showModal()};
+for(const [id,ruta,metodo] of [['editar',()=>'metas/'+$('#editar').dataset.id,'PATCH'],['cambio',()=>'clave','POST']]){
+  const d=$('#'+id),x=d.querySelector('form');
+  x.onsubmit=async e=>{e.preventDefault();try{await api(ruta(),metodo,Object.fromEntries(new FormData(x)));d.close();if(id==='editar')await cargar();else alert('Clave cambiada.')}catch(err){d.querySelector('.err').textContent=err.message}};
+}
+$('#salir').onclick=async()=>{try{await api('salir','POST');metas=[];$('#metas').replaceChildren();$('#historial').replaceChildren();vista(false)}catch(e){aviso(e)}};
 cargar().catch(e=>{if(e.status!==401)aviso(e)});
 </script></body></html>
